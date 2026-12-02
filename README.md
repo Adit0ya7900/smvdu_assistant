@@ -37,3 +37,4 @@ Then open **http://127.0.0.1:8000** in your browser.
 - Frontend dev server: `npm --prefix frontend run dev` (proxies `/api` to port `8000`)
 # smvdu_assistant
 # smvdu_assistant
+# smvdu_assistant
