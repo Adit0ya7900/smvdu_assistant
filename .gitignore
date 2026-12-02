@@ -1,0 +1,21 @@
+# Python virtual environment & caches
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local crawled data, PDFs, and ChromaDB vector store
+data/
+
+# Compiled macOS OCR binary (compiled from backend/ocr.swift)
+backend/pdf_ocr
+
+# Frontend dependencies & build output
+frontend/node_modules/
+frontend/dist/
+
+# OS / editor files
+.DS_Store
+.vscode/
+.idea/
+*.log

@@ -1,31 +1,45 @@
 # SMVDU Campus RAG Assistant
 
-A complete Retrieval-Augmented Generation (RAG) pipeline and presentation-ready web application for **Shri Mata Vaishno Devi University (`https://smvdu.ac.in/`)**.
+A Retrieval-Augmented Generation (RAG) chatbot and knowledge pipeline for **Shri Mata Vaishno Devi University (`https://smvdu.ac.in/`)** built with **FastAPI**, **ChromaDB**, **Ollama**, and **React**.
 
 ## Architecture
 
-1. **Web Crawler & PDF Extractor (`backend/crawler.py`)**
-   - Discovers university pages via `https://smvdu.ac.in/wp-sitemap.xml` and priority-guided recursive BFS crawling.
-   - Extracts clean text, headings, and structured tables from HTML webpages.
-   - Downloads and parses linked college PDFs (notices, syllabi, fee structures, calendars, brochures).
+1. **Web Crawler & PDF Extractor (`backend/crawler.py`, `backend/sync_special_docs.py`)**
+   - Discovers pages from `https://smvdu.ac.in/wp-sitemap.xml` and recursively crawls internal links, stripping navigation/footer boilerplate.
+   - Resolves embedded Google Drive folders (`/wp-content/drive-cache/drive-cache.php`) for holiday lists, academic calendars, and notices.
+   - Extracts text from HTML tables and PDFs via `pypdf`, with an optional native macOS Apple Vision OCR helper (`backend/ocr.swift`) for scanned notice PDFs.
 2. **ChromaDB Vector Store (`backend/vectorstore.py`)**
-   - Splits extracted documents into overlapping semantic chunks (`CHUNK_SIZE=900`, `CHUNK_OVERLAP=150`).
-   - Generates embeddings locally via Ollama (`nomic-embed-text`, with automatic ONNX fallback) and stores them persistently in `data/chroma_db/`.
+   - Splits extracted documents into overlapping chunks (`CHUNK_SIZE=950`, `CHUNK_OVERLAP=160`).
+   - Generates embeddings locally via Ollama (`nomic-embed-text`, with automatic ONNX fallback) and persists them in `data/chroma_db/`.
 3. **Ollama RAG Pipeline (`backend/rag.py`)**
-   - Retrieves top-K diverse chunks from ChromaDB using cosine similarity.
-   - Streams grounded answers from Ollama (`llama3:latest` or any installed model) with numbered inline citations `[1]`, `[2]`, etc.
-4. **FastAPI + React Frontend (`backend/app.py`, `frontend/`)**
-   - **Campus Chatbot**: Streaming Q&A with expandable ChromaDB source cards and presentation prompt starters.
-   - **Knowledge Base & Crawler**: Live crawl trigger, progress tracker, and searchable document directory.
-   - **Vector Search Inspector**: Inspect raw ChromaDB cosine similarity hits for any query.
+   - Retrieves top-K diverse chunks from ChromaDB using cosine similarity with recency/year-aware re-ranking.
+   - Streams grounded answers from Ollama (`llama3:latest` or any installed model) with inline source citations `[1]`, `[2]`, etc.
+4. **FastAPI + ChatGPT-Style Frontend (`backend/app.py`, `frontend/`)**
+   - Minimal ChatGPT-style interface with session chat history, **New chat**, streaming Markdown responses, and collapsible source links.
 
-## Quick Start
+## Setup & Quick Start
 
 ```bash
-# 1. Crawl https://smvdu.ac.in/ and populate ChromaDB (optional if already indexed)
-.venv/bin/python -m backend.ingest --max-pages 120 --max-pdfs 30
+# 1. Create Python virtual environment & install backend dependencies
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
 
-# 2. Launch the full-stack app (FastAPI + built React UI)
+# 2. (macOS optional) Compile native Apple Vision OCR helper for scanned PDFs
+swiftc -O backend/ocr.swift -o backend/pdf_ocr
+
+# 3. Install frontend dependencies & build production bundle
+npm --prefix frontend install
+npm --prefix frontend run build
+
+# 4. Pull Ollama models
+ollama pull llama3
+ollama pull nomic-embed-text
+
+# 5. Crawl https://smvdu.ac.in/ and populate ChromaDB
+.venv/bin/python -m backend.ingest --max-pages 1200 --max-pdfs 200
+.venv/bin/python -m backend.sync_special_docs
+
+# 6. Launch the app (FastAPI + built React UI)
 ./run.sh
 ```
 
@@ -35,7 +49,3 @@ Then open **http://127.0.0.1:8000** in your browser.
 
 - Backend API: `.venv/bin/uvicorn backend.app:app --reload --port 8000`
 - Frontend dev server: `npm --prefix frontend run dev` (proxies `/api` to port `8000`)
-# smvdu_assistant
-# smvdu_assistant
-# smvdu_assistant
-# smvdu_assistant
